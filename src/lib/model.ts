@@ -1,6 +1,6 @@
 export const zone = "America/Los_Angeles";
-export const difficulties = ["Easy", "Intermediate", "Project"] as const;
-export const categories = ["Dinner", "Lunch", "Breakfast", "Sides", "Baking", "Dessert"] as const;
+export const difficulties = ["Easy", "Beginner", "Intermediate", "Project"] as const;
+export const categories = ["Dinner", "Lunch", "Breakfast", "Sides", "Baking", "Dessert", "Italian-inspired"] as const;
 export const statuses = ["draft", "scheduled", "published"] as const;
 export type Difficulty = typeof difficulties[number];
 export type Category = typeof categories[number];
@@ -15,7 +15,16 @@ export const kitchens = [
 export type KitchenId = typeof kitchens[number]["id"];
 
 export type Photo = { path: string; alt: string; caption: string };
-export type Ingredient = { amount: number | null; unit: string; name: string; note: string };
+export type Ingredient = { amount: number | null; unit: string; name: string; note: string; price?: string };
+export type RecipeDetails = {
+  subtitle?: string;
+  equipment?: string;
+  groceryBill?: string;
+  ingredientsCost?: string;
+  groceryNote?: string;
+  tips?: string;
+  challenge?: string;
+};
 export type Step = { title: string; body: string; photo: Photo | null };
 export type Submission = { kitchen: KitchenId; comment: string; cookedOn: string | null; photos: Photo[] };
 export type Recipe = {
@@ -24,6 +33,7 @@ export type Recipe = {
   slug: string;
   title: string;
   intro: string;
+  details?: RecipeDetails;
   category: Category;
   difficulty: Difficulty;
   prep: number;

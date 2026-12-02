@@ -24,7 +24,7 @@ export function Header() {
     <nav aria-label="Main navigation">
       {links.map(({ href, label }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>)}
     </nav>
-    <Link className="header-admin" href="/admin" aria-label="Administrator login" title="Administrator login"><KeyRound size={17} aria-hidden="true" /></Link>
+    <Link className="header-admin" href="/admin" aria-label="Kitchen desk login" title="Kitchen desk login"><KeyRound size={17} aria-hidden="true" /></Link>
   </header>;
 }
 
@@ -32,7 +32,7 @@ export function Footer() {
   return <footer className="site-footer">
     <div className="page-wrap footer-inner">
       <div><Wordmark /><p>One recipe. Three kitchens. Every week.</p></div>
-      <div className="footer-links"><Link href="/admin">Admin</Link><a href="#top">Back to top <ChevronUp size={16} aria-hidden="true" /></a></div>
+      <div className="footer-links"><Link href="/admin">Kitchen desk</Link><a href="#top">Back to top <ChevronUp size={16} aria-hidden="true" /></a></div>
     </div>
   </footer>;
 }

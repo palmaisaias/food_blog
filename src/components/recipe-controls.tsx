@@ -46,10 +46,16 @@ function Ingredients({ recipe }: { recipe: Recipe }) {
           <input type="checkbox" checked={checked.has(index)} onChange={() => toggle(index)} />
           <span className="check-mark"><Check size={14} strokeWidth={2.6} aria-hidden="true" /></span>
           <span className="ingredient-text"><strong>{[quantity(ingredient.amount, servings / recipe.servings), ingredient.unit].filter(Boolean).join(" ")}</strong> {ingredient.name}{ingredient.note && <small>, {ingredient.note}</small>}</span>
+          {ingredient.price && <small className="ingredient-price">{ingredient.price}</small>}
         </label>
       </li>)}
     </ul>
     {servings !== recipe.servings && <p className="serving-note">Quantities are adjusted. Use your judgment for pan size, seasoning, and timing.</p>}
+    {(recipe.details?.groceryBill || recipe.details?.ingredientsCost) && <dl className="grocery-estimates">
+      {recipe.details.groceryBill && <div><dt>Estimated grocery bill</dt><dd>{recipe.details.groceryBill}</dd></div>}
+      {recipe.details.ingredientsCost && <div><dt>Estimated cost of ingredients used</dt><dd>{recipe.details.ingredientsCost}</dd></div>}
+    </dl>}
+    {recipe.details?.groceryNote && <p className="grocery-note">{recipe.details.groceryNote}</p>}
     <div className="prep-line"><span>Prep <strong>{recipe.prep} min</strong></span><span>Cook <strong>{recipe.cook} min</strong></span></div>
   </section>;
 }
@@ -105,11 +111,12 @@ export function RecipeControls({ recipe }: { recipe: Recipe }) {
         <span className="share-status" role="status">{shareState}</span>
       </div>
     </header>
-    <div className="print-only print-title"><h1>{recipe.title}</h1><p>{recipe.intro}</p></div>
+    <div className="print-only print-title"><h1>{recipe.title}</h1><p>{recipe.details?.subtitle || recipe.intro}</p></div>
     <div className="recipe-columns">
       <Ingredients recipe={recipe} />
       <section className="directions" aria-labelledby="directions-title">
         <h3 id="directions-title">Method</h3>
+        {recipe.details?.equipment && <p className="recipe-equipment"><strong>Equipment</strong> {recipe.details.equipment}</p>}
         <ol role="list">
           {recipe.steps.map((step, index) => <li className="method-step" key={index}>
             <span className="step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
@@ -118,7 +125,8 @@ export function RecipeControls({ recipe }: { recipe: Recipe }) {
             </div>
           </li>)}
         </ol>
-        {(recipe.notes || recipe.substitutions) && <aside className="recipe-notes">
+        {(recipe.notes || recipe.substitutions || recipe.details?.tips) && <aside className="recipe-notes">
+          {recipe.details?.tips && <div><h4>Don’t overthink it</h4><ul className="recipe-tips">{recipe.details.tips.split("\n").filter((tip) => tip.trim()).map((tip, index) => <li key={index}>{tip}</li>)}</ul></div>}
           {recipe.notes && <div><h4>Kitchen notes</h4><p>{recipe.notes}</p></div>}
           {recipe.substitutions && <div><h4>Substitutions</h4><p>{recipe.substitutions}</p></div>}
         </aside>}

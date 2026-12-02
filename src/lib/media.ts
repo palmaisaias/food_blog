@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { adminSession, publicClient } from "./supabase";
+import { publicClient, tableSession } from "./supabase";
 
 export const bucket = "recipe-photos";
 export const photoPath = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.webp$/;
@@ -17,7 +17,7 @@ export async function servePhoto(request: Request, segments: string[], admin = f
   const path = segments.join("/");
   if (!photoPath.test(path)) return new Response(null, { status: 404 });
 
-  const database = admin ? await adminSession() : publicClient();
+  const database = admin ? (await tableSession())?.client : publicClient();
   const input = database && await imageBuffer(database, path);
   if (!input) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   const width = Number(new URL(request.url).searchParams.get("w"));

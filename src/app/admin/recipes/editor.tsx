@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Dialog } from "@/components/dialog";
-import { categories, difficulties, effectiveStatus, issueNumber, kitchens, pacificDay, publicationDate, slugify, type Ingredient, type Photo, type Recipe, type Step, type Submission } from "@/lib/model";
+import { categories, difficulties, effectiveStatus, issueNumber, kitchens, pacificDay, publicationDate, slugify, type Ingredient, type Recipe, type RecipeDetails, type Step, type Submission } from "@/lib/model";
 import { editorSchema, type EditorValues } from "@/lib/editor-schema";
 import { deleteRecipe, saveRecipe } from "../actions";
 import { PhotoEditor, reordered } from "./photo-editor";
+import { SubmissionFields } from "./submission-fields";
 
 const blankIngredient: Ingredient = { amount: null, unit: "", name: "", note: "" };
 const blankStep: Step = { title: "", body: "", photo: null };
@@ -59,6 +60,10 @@ export function RecipeEditor({ id, initial, newlySaved }: { id: string; initial?
 
   function field<K extends keyof EditorValues>(key: K, value: EditorValues[K]) {
     patch((before) => ({ ...before, [key]: value }));
+  }
+
+  function detail(key: keyof RecipeDetails, value: string) {
+    patch((before) => ({ ...before, details: { ...before.details, [key]: value } }));
   }
 
   function updateRow(type: "ingredients", index: number, change: Partial<Ingredient>): void;
@@ -149,6 +154,7 @@ export function RecipeEditor({ id, initial, newlySaved }: { id: string; initial?
               patch((before) => ({ ...before, title, slug: slugEdited ? before.slug : slugify(title).slice(0, 100).replace(/-$/, "") }));
             }} /></label>
             <label>Recipe link<input value={values.slug} readOnly={isPublished} maxLength={100} required onChange={(event) => { setSlugEdited(true); field("slug", event.target.value); }} /></label>
+            <label className="full-width">Subtitle<input value={values.details?.subtitle ?? ""} maxLength={240} onChange={(event) => detail("subtitle", event.target.value)} /></label>
             <label className="full-width">Introduction<textarea value={values.intro} rows={4} maxLength={2500} onChange={(event) => field("intro", event.target.value)} /></label>
             <label>Category<select value={values.category} onChange={(event) => field("category", event.target.value as EditorValues["category"])}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
             <label>Difficulty<select value={values.difficulty} onChange={(event) => field("difficulty", event.target.value as EditorValues["difficulty"])}>{difficulties.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -162,6 +168,11 @@ export function RecipeEditor({ id, initial, newlySaved }: { id: string; initial?
         </section>
         <section className="editor-panel" hidden={activeSection !== "ingredients"}>
           <h2>Ingredients</h2><p>Enter decimal amounts for serving adjustments. Leave the amount blank for entries such as salt to taste.</p>
+          <div className="form-grid method-notes">
+            <label>Estimated grocery bill<input value={values.details?.groceryBill ?? ""} maxLength={40} onChange={(event) => detail("groceryBill", event.target.value)} /></label>
+            <label>Estimated cost of ingredients used<input value={values.details?.ingredientsCost ?? ""} maxLength={40} onChange={(event) => detail("ingredientsCost", event.target.value)} /></label>
+            <label className="full-width">Grocery estimate note<textarea value={values.details?.groceryNote ?? ""} rows={2} maxLength={500} onChange={(event) => detail("groceryNote", event.target.value)} /></label>
+          </div>
           {values.ingredients.map((ingredient, index) => <div className="editor-row" key={index}>
             <div className="editor-row-title"><h3>Ingredient {index + 1}</h3>{rowButtons("ingredients", index)}</div>
             <div className="form-grid ingredient-fields">
@@ -169,12 +180,14 @@ export function RecipeEditor({ id, initial, newlySaved }: { id: string; initial?
               <label>Unit<input value={ingredient.unit} maxLength={40} placeholder="e.g. tbsp" onChange={(event) => updateRow("ingredients", index, { unit: event.target.value })} /></label>
               <label>Ingredient<input value={ingredient.name} maxLength={160} onChange={(event) => updateRow("ingredients", index, { name: event.target.value })} /></label>
               <label>Notes<input value={ingredient.note} maxLength={200} placeholder="Optional" onChange={(event) => updateRow("ingredients", index, { note: event.target.value })} /></label>
+              <label className="full-width">Estimated retail price<input value={ingredient.price ?? ""} maxLength={40} placeholder="e.g. $2.00 or Pantry staple" onChange={(event) => updateRow("ingredients", index, { price: event.target.value })} /></label>
             </div>
           </div>)}
           <button type="button" className="button button-outline add-button" disabled={values.ingredients.length >= 100} onClick={() => field("ingredients", [...values.ingredients, blankIngredient])}><Plus size={18} aria-hidden="true" /> Add ingredient</button>
         </section>
         <section className="editor-panel" hidden={activeSection !== "method"}>
           <h2>Method</h2><p>Give each step its own action. Short steps are easier to follow at the stove.</p>
+          <label>Equipment<input value={values.details?.equipment ?? ""} maxLength={400} onChange={(event) => detail("equipment", event.target.value)} /></label>
           {values.steps.map((step, index) => <div className="editor-row" key={index}>
             <div className="editor-row-title"><h3>Step {index + 1}</h3>{rowButtons("steps", index)}</div>
             <label>Step title<input value={step.title} maxLength={140} onChange={(event) => updateRow("steps", index, { title: event.target.value })} /></label>
@@ -185,19 +198,17 @@ export function RecipeEditor({ id, initial, newlySaved }: { id: string; initial?
           </div>)}
           <button type="button" className="button button-outline add-button" disabled={values.steps.length >= 60} onClick={() => field("steps", [...values.steps, blankStep])}><Plus size={18} aria-hidden="true" /> Add step</button>
           <div className="form-grid method-notes">
+            <label className="full-width">Don’t overthink it (one tip per line)<textarea value={values.details?.tips ?? ""} maxLength={1500} rows={4} onChange={(event) => detail("tips", event.target.value)} /></label>
             <label>Kitchen notes<textarea value={values.notes} maxLength={4000} rows={4} onChange={(event) => field("notes", event.target.value)} /></label>
             <label>Substitutions<textarea value={values.substitutions} maxLength={4000} rows={4} onChange={(event) => field("substitutions", event.target.value)} /></label>
           </div>
         </section>
         <section className="editor-panel" hidden={activeSection !== "journal"}>
           <h2>Kitchen journal</h2><p>Add each friend’s photographs and notes as they come in.</p>
+          <label>Weekly challenge<textarea value={values.details?.challenge ?? ""} maxLength={1000} rows={3} onChange={(event) => detail("challenge", event.target.value)} /></label>
           {values.submissions.map((entry, index) => <div className="editor-row" key={entry.kitchen}>
             <h3>{kitchens[index].name}’s kitchen</h3>
-            <div className="form-grid">
-              <label>Cook date<input type="date" value={entry.cookedOn ?? ""} onChange={(event) => updateSubmission(index, (current) => ({ ...current, cookedOn: event.target.value || null }))} /></label>
-              <label className="full-width">Comment<textarea value={entry.comment} maxLength={4000} rows={3} onChange={(event) => updateSubmission(index, (current) => ({ ...current, comment: event.target.value }))} /></label>
-            </div>
-            <PhotoEditor {...photoProps} label="Finished dish photos" photos={entry.photos} limit={16} onChange={(update: (photos: Photo[]) => Photo[]) => updateSubmission(index, (current) => ({ ...current, photos: update(current.photos) }))} />
+            <SubmissionFields {...photoProps} entry={entry} onChange={(update) => updateSubmission(index, update)} />
           </div>)}
         </section>
         <section className="editor-panel publish-panel" aria-labelledby="publish-heading">

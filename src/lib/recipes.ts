@@ -2,26 +2,27 @@ import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { demoRecipes } from "./demo";
-import type { Category, Difficulty, KitchenId, Photo, Recipe, RecipeSummary, Status } from "./model";
+import type { Category, Difficulty, KitchenId, Photo, Recipe, RecipeDetails, RecipeSummary, Status } from "./model";
 import { publicClient } from "./supabase";
 
 type ImageRow = { position: number; object_path: string; alt: string; caption: string };
 type BaseRow = {
   id: string; issue: number; slug: string; title: string; intro: string; category: Category; difficulty: Difficulty;
   prep: number; cook: number; servings: number; status: Status; published_at: string | null; version: number;
+  details: RecipeDetails;
   recipe_images: ImageRow[];
 };
 type FullRow = BaseRow & {
   notes: string; substitutions: string;
-  recipe_ingredients: { position: number; amount: number | null; unit: string; name: string; note: string }[];
+  recipe_ingredients: { position: number; amount: number | null; unit: string; name: string; note: string; price: string }[];
   recipe_instructions: { position: number; title: string; body: string }[];
   participant_submissions: { participant_id: KitchenId; comment: string; cooked_on: string | null; submission_photographs: ImageRow[] }[];
 };
 type SummaryRow = BaseRow & { participant_submissions: { cooked_on: string | null; comment: string; submission_photographs: { position: number }[] }[] };
 
-const base = "id,issue,slug,title,intro,category,difficulty,prep,cook,servings,status,published_at,version";
+const base = "id,issue,slug,title,intro,details,category,difficulty,prep,cook,servings,status,published_at,version";
 const summaryColumns = `${base},recipe_images(position,object_path,alt,caption),participant_submissions(cooked_on,comment,submission_photographs(position))`;
-const fullColumns = `${base},notes,substitutions,recipe_images(position,object_path,alt,caption),recipe_ingredients(position,amount,unit,name,note),recipe_instructions(position,title,body),participant_submissions(participant_id,comment,cooked_on,submission_photographs(position,object_path,alt,caption))`;
+const fullColumns = `${base},notes,substitutions,recipe_images(position,object_path,alt,caption),recipe_ingredients(position,amount,unit,name,note,price),recipe_instructions(position,title,body),participant_submissions(participant_id,comment,cooked_on,submission_photographs(position,object_path,alt,caption))`;
 
 function photo(row?: ImageRow): Photo | null {
   return row ? { path: row.object_path, alt: row.alt, caption: row.caption } : null;
@@ -29,7 +30,7 @@ function photo(row?: ImageRow): Photo | null {
 
 function toBase(row: BaseRow) {
   return {
-    id: row.id, issue: row.issue, slug: row.slug, title: row.title, intro: row.intro, category: row.category,
+    id: row.id, issue: row.issue, slug: row.slug, title: row.title, intro: row.intro, details: row.details, category: row.category,
     difficulty: row.difficulty, prep: row.prep, cook: row.cook, servings: row.servings,
     status: row.status, version: row.version, publishedAt: row.published_at,
     cover: photo(row.recipe_images.find((item) => item.position === 0)),
@@ -42,7 +43,7 @@ function toFull(row: FullRow): Recipe {
   const { recipe_ingredients, recipe_instructions, participant_submissions, notes, substitutions } = row;
   return {
     ...toBase(row), notes, substitutions,
-    ingredients: ordered(recipe_ingredients).map(({ amount, unit, name, note }) => ({ amount, unit, name, note })),
+    ingredients: ordered(recipe_ingredients).map(({ amount, unit, name, note, price }) => ({ amount, unit, name, note, price })),
     steps: ordered(recipe_instructions).map((step) => ({
       title: step.title, body: step.body, photo: photo(row.recipe_images.find((image) => image.position === step.position)),
     })),

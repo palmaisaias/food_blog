@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, Camera, Expand, Utensils } from "lucide-react";
 import { calendarDate, kitchens, type Photo, type Submission } from "@/lib/model";
 import { Dialog } from "./dialog";
 import { FoodPhoto } from "./photo";
 import { Reveal } from "./reveal";
 
-export function KitchenJournal({ submissions }: { submissions: Submission[] }) {
+export function KitchenJournal({ submissions, challenge, recipeId }: { submissions: Submission[]; challenge?: string; recipeId: string }) {
   const [gallery, setGallery] = useState<{ photos: Photo[]; index: number; label: string } | null>(null);
 
   function move(direction: number) {
@@ -21,6 +22,10 @@ export function KitchenJournal({ submissions }: { submissions: Submission[] }) {
         <div><p className="eyebrow section-kicker"><span /> The cooking journal</p><h2 id="journal-heading">Three kitchens,<br /><em>one recipe.</em></h2></div>
         <p>What came out of our ovens, what we changed, and what we’d do differently next time.</p>
       </div>
+      {challenge && <div className="journal-challenge">
+        <h3>Weekly challenge</h3><p>{challenge}</p>
+        <Link className="text-link" href={`/admin/recipes/${recipeId}/journal`}>Add your kitchen entry</Link>
+      </div>}
       <div className="kitchen-entries">
         {kitchens.map((kitchen, kitchenIndex) => {
           const entry = submissions.find((submission) => submission.kitchen === kitchen.id);

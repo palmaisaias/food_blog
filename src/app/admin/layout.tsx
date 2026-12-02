@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return <>
-    <header className="admin-header page-wrap"><Wordmark /><span>Owner’s desk</span></header>
+    <header className="admin-header page-wrap"><Wordmark /><span>Kitchen desk</span></header>
     <main className="admin-main page-wrap" id="main-content">{children}</main>
   </>;
 }

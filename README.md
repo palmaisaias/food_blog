@@ -17,7 +17,7 @@ Open [http://localhost:3000](http://localhost:3000). With both Supabase variable
 ## Configure Supabase
 
 1. Create a Supabase project. Copy its project URL and **publishable** key into `.env.local`. Set `SITE_URL` to the origin you use in the browser. A service-role key is unnecessary.
-2. Apply [the migration](supabase/migrations/20261122000000_tuesday_table.sql) through the SQL Editor, or install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) and run the following from this directory.
+2. Apply the files in [supabase/migrations](supabase/migrations) in filename order through the SQL Editor, or install the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) and run the following from this directory.
 
    ```sh
    supabase login
@@ -37,7 +37,19 @@ Open [http://localhost:3000](http://localhost:3000). With both Supabase variable
 
 For a local Supabase stack, install the CLI and start Docker, then run `supabase start` in this directory. Use the URL and publishable key from `supabase status`, and create and authorize the owner via the local Studio.
 
-The migration creates the normalized recipe and photo journal tables, participant identities, row-level security policies, a private photo bucket, and a transactional recipe save function. Public requests use an anonymous client. Owner-only requests use Supabase Auth cookies and check the database allowlist. Public image URLs resolve only while a published recipe references the object. To revoke editing access, remove the corresponding allowlist row.
+The migrations create the normalized recipe and photo journal tables, participant identities, row-level security policies, a private photo bucket, and transactional save functions. Public requests use an anonymous client. The kitchen desk uses Supabase Auth cookies and checks the applicable database allowlist. Public image URLs resolve only while a published recipe references the object.
+
+## Enable kitchen accounts
+
+Isaías can submit from the owner account. Create confirmed Supabase Auth users for Daniel and Jacky, or use their existing account UUIDs. Link each account in the SQL Editor.
+
+```sql
+insert into public.participant_accounts (user_id, participant_id)
+values ('REPLACE_WITH_DANIEL_AUTH_UUID', 'daniel'),
+       ('REPLACE_WITH_JACKY_AUTH_UUID', 'jacky');
+```
+
+To give Isaías a separate kitchen-only account, link that account to `owner`. Participants use **Add your kitchen entry** on the recipe or sign in at `/admin` to add their cook date, comment, and photos. To revoke access, remove the relevant row from `participant_accounts` or `administrators`.
 
 ## Use the owner’s desk
 
@@ -49,7 +61,15 @@ The migration creates the normalized recipe and photo journal tables, participan
 
 ## Deploy to Vercel
 
-Import the Git repository into Vercel as a Next.js app, or link this directory with `npx vercel`. Set the project’s Node.js version to 24.x. Apply the Supabase migration before deploying. Set the three variables from [.env.example](.env.example) in the Vercel project and redeploy. Use the final HTTPS origin for `SITE_URL` so canonical recipe URLs and Open Graph photos work in messaging apps. Enable the production Auth Site URL in Supabase.
+Import the Git repository into Vercel as a Next.js app, or link this directory with `npx vercel`. Set the project’s Node.js version to 24.x. Apply the Supabase migrations before deploying. Set the three variables from [.env.example](.env.example) in the Vercel project and redeploy. Use the final HTTPS origin for `SITE_URL` so canonical recipe URLs and Open Graph photos work in messaging apps. Enable the production Auth Site URL in Supabase.
+
+## Launch Week 001
+
+After applying the migrations and deploying the app, run [the Week 001 import](supabase/seed-week-001.sql) in the SQL Editor. It stages *Creamy Tuscan Chicken Orzo* as a draft, with no kitchen entries. Running the import again leaves an existing Week 001 recipe intact.
+
+Open the draft at `/admin`, upload the licensed or original cover, and add its image description and any required credit in the caption. The candidate stock photo is [Depositphotos image 852227354 by tashka2000](https://depositphotos.com/photo/close-orzo-pasta-sun-dried-tomato-chicken-hard-cheese-spinach-852227354.html). A license and the downloaded image are required to use it.
+
+Choose **Published** and save on December 1, 2026 Pacific time. Publication adds the recipe to the archive and features it on the homepage while it is the most recent entry. The editor preserves its publication date on subsequent saves.
 
 ## Checks
 

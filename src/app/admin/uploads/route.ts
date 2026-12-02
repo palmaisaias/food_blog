@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { fileType } from "@/lib/upload-rules";
 import sharp from "sharp";
 import { z } from "zod";
-import { adminSession } from "@/lib/supabase";
+import { tableSession } from "@/lib/supabase";
 import { bucket } from "@/lib/media";
 
 const maxUpload = 4_000_000;
@@ -11,14 +11,19 @@ export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   const allowedOrigin = [new URL(request.url).host, request.headers.get("host")];
   if (origin && !allowedOrigin.includes(new URL(origin).host)) return Response.json({ error: "Upload from the recipe editor." }, { status: 403 });
-  const database = await adminSession();
-  if (!database) return Response.json({ error: "Sign in again to upload photographs." }, { status: 401 });
+  const session = await tableSession();
+  if (!session) return Response.json({ error: "Sign in again to upload photographs." }, { status: 401 });
   if (Number(request.headers.get("content-length")) > maxUpload + 25_000) return Response.json({ error: "This photograph is too large to upload." }, { status: 413 });
   const form = await request.formData().catch(() => null);
   const id = z.uuid().safeParse(form?.get("recipeId"));
   const file = form?.get("photo");
   if (!id.success || !(file instanceof File) || !file.size || file.size > maxUpload) {
     return Response.json({ error: "Select a photo under 4 MB after compression." }, { status: 400 });
+  }
+  const database = session.client;
+  if (!session.isAdmin) {
+    const { data } = await database.from("recipes").select("id").eq("id", id.data).maybeSingle();
+    if (!data) return Response.json({ error: "This recipe is unavailable for kitchen entries." }, { status: 404 });
   }
   let bytes: Buffer;
   try {

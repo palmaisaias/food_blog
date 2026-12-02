@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { adminSession, sessionClient } from "@/lib/supabase";
-import { editorSchema, type EditorValues } from "@/lib/editor-schema";
+import { adminSession, sessionClient, tableSession } from "@/lib/supabase";
+import { editorSchema, journalReturnPath, submissionSchema, type EditorValues } from "@/lib/editor-schema";
 import { adminRecipe } from "@/lib/recipes";
 import { bucket } from "@/lib/media";
-import type { Recipe } from "@/lib/model";
+import { effectiveStatus, type Recipe, type Submission } from "@/lib/model";
 
 export async function signIn(_previous: string, form: FormData) {
   const parsed = z.object({ email: z.email(), password: z.string().min(1).max(4096) }).safeParse({
@@ -18,12 +18,11 @@ export async function signIn(_previous: string, form: FormData) {
   if (!parsed.success) return "Enter your email and password.";
   const { error } = await client.auth.signInWithPassword(parsed.data);
   if (error) return "That email and password didn’t work.";
-  const { data } = await client.rpc("is_table_admin");
-  if (!data) {
+  if (!await tableSession(client)) {
     await client.auth.signOut({ scope: "local" });
-    return "This account does not have administrator access.";
+    return "This account does not have access to the Tuesday Table desk.";
   }
-  redirect("/admin");
+  redirect(journalReturnPath(form.get("next")));
 }
 
 export async function signOut() {
@@ -47,7 +46,8 @@ export async function saveRecipe(input: EditorValues): Promise<SaveResult> {
   const { id, version, ...payload } = result.data;
   const previous = version ? await adminRecipe(client, id) : null;
 
-  const { data, error } = await client.rpc("save_table_recipe", { recipe_id: id, expected_version: version, payload })
+  const submissions = payload.submissions.filter((entry) => entry.comment || entry.cookedOn || entry.photos.length);
+  const { data, error } = await client.rpc("save_table_recipe", { recipe_id: id, expected_version: version, payload: { ...payload, submissions } })
     .single<{ version: number; issue: number; published_at: string | null }>();
   if (error) {
     switch (error.code) {
@@ -74,6 +74,42 @@ export async function saveRecipe(input: EditorValues): Promise<SaveResult> {
     saved: true, version: data.version, issue: data.issue, publishedAt: data.published_at,
     warning: cleanup?.error ? "The recipe was saved. Supabase couldn’t remove the detached photo files." : undefined,
   };
+}
+
+type SubmissionResult = { saved: true; version: number } | { saved: false; error: string };
+
+export async function saveSubmission(id: string, version: number, input: Submission): Promise<SubmissionResult> {
+  const session = await tableSession();
+  if (!session) return { saved: false, error: "Sign in again before saving." };
+  const parsed = submissionSchema.safeParse(input);
+  if (!z.uuid().safeParse(id).success || !Number.isInteger(version) || version < 1 || !parsed.success
+    || parsed.data.kitchen !== session.kitchen.id || parsed.data.photos.some((photo) => !photo.alt)) {
+    return { saved: false, error: "Check the cook date and add a description for each photo." };
+  }
+  const recipe = await adminRecipe(session.client, id);
+  if (!recipe || effectiveStatus(recipe) !== "published") return { saved: false, error: "This recipe is unavailable for kitchen entries." };
+  const { data, error } = await session.client.rpc("save_table_submission", { recipe_id: id, expected_version: version, payload: parsed.data });
+  if (error || typeof data !== "number") {
+    if (error?.code === "40001" || error?.code === "22023") return { saved: false, error: error.message };
+    console.error("Kitchen entry save failed", error);
+    return { saved: false, error: "The kitchen entry couldn’t be saved. Try again." };
+  }
+  const retained = new Set(parsed.data.photos.map((photo) => photo.path));
+  const removed = recipe.submissions.find((entry) => entry.kitchen === session.kitchen.id)?.photos.filter((photo) => !retained.has(photo.path));
+  if (removed?.length) {
+    const pathsInUse = new Set(pathsFor({ ...recipe, submissions: recipe.submissions.filter((entry) => entry.kitchen !== session.kitchen.id) }));
+    const detached = removed.map((photo) => photo.path).filter((path) => !pathsInUse.has(path));
+    if (detached.length) {
+      const { error: cleanupError } = await session.client.storage.from(bucket).remove(detached);
+      if (cleanupError) console.error("Kitchen entry photo cleanup failed", cleanupError);
+    }
+  }
+  revalidatePath("/");
+  revalidatePath("/archive");
+  revalidatePath(`/recipes/${recipe.slug}`);
+  revalidatePath(`/admin/recipes/${id}`);
+  revalidatePath(`/admin/recipes/${id}/journal`);
+  return { saved: true, version: data };
 }
 
 export async function deleteRecipe(id: string, version: number) {

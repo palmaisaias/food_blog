@@ -83,6 +83,9 @@ button:disabled { cursor: default; opacity: .45; }
 .feature-title { margin-top: .88rem; font-size: clamp(3.2rem, 5.55vw, 5.9rem); line-height: .94; letter-spacing: -.074em; overflow-wrap: anywhere; }
 .feature-title em { color: var(--red); }
 .feature-intro { max-width: 34ch; font-size: clamp(1.01rem, 1.36vw, 1.17rem); color: var(--muted); margin: 1.48rem 0 1.8rem; }
+.recipe-introduction { padding-top: clamp(1.5rem, 3vw, 2.5rem); }
+.recipe-introduction p { max-width: 66ch; color: var(--muted); line-height: 1.65; }
+.recipe-introduction p + p { margin-top: .75rem; }
 .feature-action { padding: .9rem 1.18rem .9rem 1.3rem; gap: 1.05rem; min-height: 52px; box-shadow: 3px 3px 0 var(--butter); }
 .feature-action svg { transition: transform .24s ease; }
 .feature-action:hover svg { transform: translateY(3px); }
@@ -124,11 +127,17 @@ button:disabled { cursor: default; opacity: .45; }
 .ingredient:hover .check-mark { border-color: var(--red); }
 .ingredient-text { font-size: .98rem; }
 .ingredient-text strong { font-weight: 800; }
-.ingredient-text small, .serving-note { color: var(--muted); font-size: .89rem; }
-.serving-note { margin-top: .55rem; }
+.ingredient-text small, .serving-note, .grocery-note { color: var(--muted); font-size: .89rem; }
+.serving-note, .grocery-note { margin-top: .55rem; }
+.ingredient-price { margin-left: auto; text-align: right; flex: 0 0 auto; font-size: .79rem; color: var(--muted); }
+.grocery-estimates { border-top: 1px solid var(--rule); padding-top: .7rem; font-size: .88rem; }
+.grocery-estimates > div { display: flex; justify-content: space-between; gap: .6rem; }
+.grocery-estimates dd { font-weight: 750; text-align: right; white-space: nowrap; }
 .prep-line { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--rule); display: flex; gap: 1.15rem; font-size: .89rem; color: var(--muted); }
 .prep-line strong { color: var(--ink); margin-left: .23rem; }
 .directions h3 { margin: .55rem 0 .75rem; }
+.recipe-equipment { color: var(--muted); margin-bottom: .5rem; }
+.recipe-equipment strong { color: var(--ink); margin-right: .25em; }
 .method-step { list-style: none; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: .7rem; padding: 1.12rem 0; border-bottom: 1px solid var(--rule); }
 .step-number { color: var(--red); font: italic 560 1.55rem/1 var(--serif); }
 .method-step h4, .recipe-notes h4 { font-size: 1.34rem; margin-bottom: .3rem; }
@@ -138,6 +147,8 @@ button:disabled { cursor: default; opacity: .45; }
 .method-step figcaption, .journal-photos figcaption { color: var(--muted); font: italic 1rem/1.4 var(--serif); margin-top: .5rem; }
 .recipe-notes { margin-top: 1.55rem; padding: 1.1rem 1.2rem; background: #edebdd; border-left: 2px solid var(--olive); }
 .recipe-notes > div + div { margin-top: .95rem; }
+.recipe-tips { list-style: disc; padding-inline-start: 1.2rem; line-height: 1.6; }
+.recipe-tips li + li { margin-top: .25rem; }
 
 .journal-section { background: var(--olive); color: var(--paper); padding-block: clamp(3rem, 6.2vw, 6rem); }
 .journal-section :focus-visible { outline-color: var(--butter); }
@@ -145,6 +156,10 @@ button:disabled { cursor: default; opacity: .45; }
 .journal-heading h2 { font-size: clamp(3rem, 6.6vw, 6.75rem); }
 .journal-heading h2 em, .journal-heading .section-kicker { color: var(--butter); }
 .journal-heading > p { max-width: 31ch; margin-bottom: .25rem; color: var(--olive-light); }
+.journal-challenge { max-width: 60ch; margin-bottom: 1.25rem; }
+.journal-challenge h3 { font-size: 1.5rem; margin-bottom: .35rem; }
+.journal-challenge p { color: var(--olive-light); }
+.journal-challenge .text-link { color: var(--butter); }
 .kitchen-entry { padding-block: 1.35rem; border-top: 1px solid #a7ab8e66; }
 .kitchen-entry:last-child { border-bottom: 1px solid #a7ab8e66; }
 .kitchen-story { display: flex; align-items: start; gap: .9rem; }
@@ -298,7 +313,7 @@ body:has(dialog[open]) { overflow: hidden; }
 @media print {
   @page { margin: 15mm; }
   body { background: white; color: black; }
-  .site-header, .site-footer, .feature, .recipe-heading, .journal-section, .archive-prompt, .sample-footer, .skip-link, dialog, .serving-control, .check-mark, .ingredient input, .serving-note, .method-step figure { display: none !important; }
+  .site-header, .site-footer, .feature, .recipe-introduction, .recipe-heading, .journal-section, .archive-prompt, .sample-footer, .skip-link, dialog, .serving-control, .check-mark, .ingredient input, .serving-note, .method-step figure { display: none !important; }
   .print-only { display: block; }
   .print-title h1 { font-size: 26pt; }
   .print-title p { margin: .35rem 0 .6rem; }

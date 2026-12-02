@@ -16,7 +16,7 @@ export function ArchiveCard({ recipe }: { recipe: RecipeSummary }) {
       <div className="archive-card-copy">
         <div className="archive-card-date"><time dateTime={recipe.publishedAt ?? undefined}>{publicationDate(recipe.publishedAt)}</time><span className="meta-dot" /> {recipe.category}</div>
         <div className="archive-title-line"><h2>{recipe.title}</h2><ArrowUpRight size={23} aria-hidden="true" /></div>
-        <p>{recipe.intro}</p>
+        <p>{recipe.details?.subtitle || recipe.intro}</p>
         <div className="archive-card-meta"><span>{recipe.difficulty}</span><span><Clock3 size={15} aria-hidden="true" /> {recipe.cook} min cook</span><span><UsersRound size={15} aria-hidden="true" /> {recipe.completed} of 3 cooked</span></div>
       </div>
     </Link>
