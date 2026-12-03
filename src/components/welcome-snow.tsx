@@ -26,7 +26,6 @@ export function WelcomeSnow() {
         "--flake-drift": `${(Math.random() - 0.5) * 130}px`,
         animationDuration: `${4 + Math.random() * 3}s`,
         animationDelay: `${-Math.random() * 5}s`,
-        opacity: 0.45 + Math.random() * 0.45,
       })));
     });
 

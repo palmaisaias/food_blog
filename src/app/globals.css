@@ -57,8 +57,10 @@ button:disabled { cursor: default; opacity: .45; }
   width: var(--flake-size);
   height: var(--flake-size);
   border-radius: 50%;
-  background: #fff8eb;
-  box-shadow: 0 0 3px #66758380;
+  /* Preserve the snow color in Safari's Adaptive Dark Mode. */
+  color-scheme: light dark;
+  background: #fff;
+  box-shadow: 0 0 0 .75px #8ba4ba;
   animation: welcome-snow-fall linear infinite;
 }
 @keyframes welcome-snow-fade {
